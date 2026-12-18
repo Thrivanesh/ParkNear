@@ -21,11 +21,25 @@ assert.equal((await (await get('/api/health')).json()).service, 'ParkNear API')
 const session = await (await get('/api/auth/me')).json()
 assert.equal(session.demo, true, 'Target must be the isolated demonstration service')
 assert.equal(session.user, null)
-for (const endpoint of ['/api/attendant/dashboard', '/api/admin/users', '/api/driver/history'])
+for (const endpoint of [
+  '/api/attendant/dashboard',
+  '/api/admin/users',
+  '/api/driver/history',
+  '/api/gates/sites',
+  '/api/gates/visits',
+])
   await get(endpoint, 401)
 const homepage = await (await get('/')).text()
 assert.match(homepage, /<title>ParkNear/)
-for (const route of ['/login', '/map', '/parking/1', '/admin/dashboard']) {
+for (const route of [
+  '/login',
+  '/map',
+  '/parking/1',
+  '/admin/dashboard',
+  '/admin/gates',
+  '/attendant/gates',
+  '/scan',
+]) {
   assert.equal(await (await get(route)).text(), homepage, 'SPA fallback failed for ' + route)
 }
 const bundle = homepage.match(/src="(\/assets\/[^"]+\.js)"/)?.[1]

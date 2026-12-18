@@ -6,6 +6,7 @@ import { Session, Brand, Notice, useSession, asObject } from './ui'
 import { Home, SearchPage, Details, History, About } from './Driver'
 import Admin from './Admin'
 import AttendantApp from './AttendantApp'
+import { GateDisplay, GateScanner } from './Gates'
 const landing = (user) => (user.role === 'driver' ? '/' : '/' + user.role + '/dashboard')
 function Header() {
   const { user, demo, logout } = useSession()
@@ -287,6 +288,29 @@ export default function App() {
         <Route path="/about" element={<About />} />
         <Route path="/login" element={<Auth key="login" />} />
         <Route path="/register" element={<Auth key="register" register />} />
+        {session.demo && (
+          <>
+            <Route
+              path="/scan"
+              element={
+                <Protected role="driver">
+                  <GateScanner />
+                </Protected>
+              }
+            />
+            {['admin', 'attendant'].map((role) => (
+              <Route
+                key={role}
+                path={'/' + role + '/gates'}
+                element={
+                  <Protected role={role}>
+                    <GateDisplay />
+                  </Protected>
+                }
+              />
+            ))}
+          </>
+        )}
         <Route
           path="/history"
           element={

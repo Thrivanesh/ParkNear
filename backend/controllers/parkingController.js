@@ -102,8 +102,29 @@ export function getStats(req, res) {
     ),
   })
 }
+const open = 'driver_id=? AND arrived_at IS NULL AND cancelled_at IS NULL'
+export function recordArrival(driverId, parking, gate = false) {
+  const recent = one(
+    "SELECT id FROM search_sessions WHERE driver_id=? AND parking_id=? AND arrived_at>datetime('now','-1 minute')",
+    driverId,
+    parking,
+  )
+  if (recent && !gate) fail(409, 'Arrival already recorded')
+  if (
+    !run(
+      'UPDATE search_sessions SET parking_id=?,arrived_at=CURRENT_TIMESTAMP WHERE ' + open,
+      parking,
+      driverId,
+    ).changes &&
+    !recent
+  )
+    run(
+      'INSERT INTO search_sessions(driver_id,parking_id,arrived_at) VALUES (?,?,CURRENT_TIMESTAMP)',
+      driverId,
+      parking,
+    )
+}
 export function driver(router) {
-  const open = 'driver_id=? AND arrived_at IS NULL AND cancelled_at IS NULL'
   router.get('/history', (req, res) =>
     res.json({
       data: {
@@ -133,26 +154,7 @@ export function driver(router) {
     db.transaction(() => {
       if (!one('SELECT id FROM parking_locations WHERE id=? AND ' + publicWhere, parking))
         fail(409, 'Location is ineligible')
-      if (
-        one(
-          "SELECT id FROM search_sessions WHERE driver_id=? AND parking_id=? AND arrived_at>datetime('now','-1 minute')",
-          req.user.id,
-          parking,
-        )
-      )
-        fail(409, 'Arrival already recorded')
-      if (
-        !run(
-          'UPDATE search_sessions SET parking_id=?,arrived_at=CURRENT_TIMESTAMP WHERE ' + open,
-          parking,
-          req.user.id,
-        ).changes
-      )
-        run(
-          'INSERT INTO search_sessions(driver_id,parking_id,arrived_at) VALUES (?,?,CURRENT_TIMESTAMP)',
-          req.user.id,
-          parking,
-        )
+      recordArrival(req.user.id, parking)
     }).immediate()
     res.sendStatus(201)
   })

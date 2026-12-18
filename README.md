@@ -80,11 +80,14 @@ Browser → React Router + Axios → Express → better-sqlite3 on persistent st
 | --- | --- |
 | Drivers | `/`, `/search`, `/map`, `/parking/:id`, `/history`, `/profile`, `/about`, `/login`, `/register`. Filter by area, keyword, vehicle, price range, free spaces and verified status. Sort by price, recorded free spaces or straight-line distance. |
 | Attendants | `/attendant/dashboard`, `/attendant/vehicles`, `/attendant/history`. Assigned locations, entries and exits, active registrations, recent searchable history and reasoned count corrections. |
+| Virtual gate | In demo mode, use `/attendant/gates` or `/admin/gates` to display a QR. Drivers open `/scan` and confirm the entry or exit. [Try it locally](START_HERE.md#try-the-virtual-gate). |
 | Administrators | `/admin/dashboard`, `/admin/parking`, `/admin/parking/new`, `/admin/parking/edit/:id`, `/admin/attendants`, `/admin/users`, `/admin/reports` and `/admin/analytics`. Manage location identity, pin, hours, pricing, vehicles, photo metadata, activity, assignment and evidence. |
 | Trust | Cards and details display the count, source, age and approval status. Data refreshes about every 12 seconds. Grey means stale, red full, orange at most 25% free and green above 25%. Staff review driver reports without automatic count changes. |
 | Evaluation | Area occupancy and side-lane utilization use capacity-weighted current counts. Staff sessions show daily entries and busiest entry hours in IST. Update frequency comes from count logs. Successful arrivals are driver declarations. Average search seconds use completed timed arrivals only. CSV includes aggregates and mode. Field observations support separate before and after measurements with method notes. |
 
-**Data integrity.** The database stores UTC timestamps and the UI displays Indian Standard Time. Vehicle mutations and associated logs run in immediate transactions. Normalized active registrations are unique across sites. Capacity corrections allow untracked occupied spaces while protecting tracked vehicles. Driver arrival records do not create vehicle sessions or consume spaces. One attendant per site is supported, and an attendant may cover multiple sites.
+**Data integrity.** The database stores UTC timestamps and the UI displays Indian Standard Time. Vehicle mutations and associated logs run in immediate transactions. Normalized active registrations are unique across sites. Capacity corrections allow untracked occupied spaces while protecting tracked vehicles. A self-reported arrival leaves counts unchanged. A confirmed QR entry starts a vehicle session and records arrival. One attendant per site is supported, and an attendant may cover multiple sites.
+
+**Gate simulation.** The demo database adds two tables on startup. Gate codes contain random tokens and expire after two minutes. SQLite stores only their hashes. Reissuing a code replaces the previous one for that site and direction. A preview leaves the code unspent. Confirmation consumes it in the same transaction as the parking change. Drivers can have one active QR visit and see their own last 100 visits. The entry rate applies to every started hour, with a one-hour minimum. Staff can still record an exit manually. QR images are processed in the browser. Anyone with a copy and a valid driver account could use an unspent entry code. The simulation cannot prove physical presence, control hardware or collect payments. Real mode disables the gate API and UI.
 
 **Security.** bcryptjs hashes passwords with bcrypt at cost 12. The server stores HMAC digests of opaque random session tokens with an eight-hour lifetime. HttpOnly cookies use SameSite=Lax and production enables Secure and the host-only cookie prefix. Logout invalidates the session. Authentication is limited to 15 attempts per IP per 15 minutes in the single process. Production restricts origins and requires an HTTPS origin, absolute data path, explicit mode and session secret. Admin listings omit emails and phone numbers. Demo registration names are masked there. The role endpoints enforce permissions independently of the UI.
 
@@ -95,16 +98,17 @@ Browser → React Router + Axios → Express → better-sqlite3 on persistent st
 ```text
 backend/
   server.js, local-demo.js, validation.js, .env.example, package*.json
-  database/       db.js, schema.sql, samples.js, seed.js
+  database/       db.js, schema.sql, gates.sql, samples.js, seed.js
   middleware/     auth.js
   controllers/    parkingController.js, attendantController.js
-  routes/         parkingRoutes.js, attendantRoutes.js, admin.js
-  test/           fixture.js, api.test.js
+  routes/         parkingRoutes.js, attendantRoutes.js, admin.js, gates.js
+  test/           fixture.js, api.test.js, gates.test.js
 frontend/
   index.html, .env.example, package*.json, vite.config.js, tailwind.config.js
   public/         park.svg, photos/1.webp through 7.webp
   src/            main.jsx, App.jsx, Driver.jsx, ParkingMap.jsx, ui.jsx
                   AttendantApp.jsx, Admin.jsx, index.css, services/api.js
+                  Gates.jsx, ScanInput.jsx, gates.css
   test/           browser.mjs
 docs/             browser screenshots and render.yaml.example
 scripts/          check-site.mjs
@@ -140,6 +144,8 @@ All paths below are relative to `/api`. Use JSON for writes except photo uploads
 | Public | GET `/parking/:id`, `/parking/:id/availability`, `/photos/:file` | Public details, counts and referenced uploads |
 | Account | GET `/auth/me`, POST `/auth/register`, `/auth/login`, `/auth/logout` | Register with name, email, password, optional mobile and terms=true. Login uses email and password. Legacy `/attendant/login` also returns a bearer token. |
 | Driver | GET `/driver/history`, POST `/driver/timer`, `/driver/:id/arrival`, `/driver/:id/report` | Timer action start or cancel. Report reason options come from `/auth/me`. |
+| Demo staff | GET `/gates/sites`, POST `/gates/issue` | Send parkingId and direction (entry or exit). Attendants can issue codes only for eligible assigned sites. |
+| Demo driver | GET `/gates/visits`, POST `/gates/preview`, `/gates/confirm` | Preview a code. Confirm with the code and either vehicleNumber, vehicleType and rate for entry, or sessionId for exit. |
 | Attendant | GET `/attendant/dashboard`, `/attendant/availability`, `/attendant/active-vehicles`, `/attendant/history` | Assignments, counts, sessions and history filtered by search and status |
 | Attendant | POST `/attendant/vehicle-entry`, `/attendant/vehicle-exit/:sessionId`, PUT `/attendant/availability/:parkingId` | Entry takes parkingId, vehicleNumber, vehicleType. Correction takes availableSlots, reason and optional revision. |
 | Admin | GET `/admin/parking` and `/admin/parking/:id`, POST `/admin/parking`, PUT `/admin/parking/:id` | Create and edit sites. Include current revision on edit. See `backend/routes/admin.js` for the validated fields and `backend/test/api.test.js` for requests. |
@@ -161,15 +167,15 @@ npm.cmd test --prefix backend
 npm.cmd test --prefix frontend
 ```
 
-The browser suite requires installed Chrome or `CHROME_CHANNEL=msedge` and a fresh production build. Tests use disposable databases and ports 5191–5195. See [test evidence and limits](FINAL_TEST_REPORT.md).
+The browser suite requires installed Chrome or `CHROME_CHANNEL=msedge` and a fresh production build. Tests use disposable databases and ports 5191–5197. See [test evidence and limits](FINAL_TEST_REPORT.md).
 
 ## GitHub upload
 
-The repository URL is pending. The [exact PowerShell and Git commands](START_HERE.md#3-prepare-github-after-repository-confirmation) cover identity configuration, a staged file review and the first push to the confirmed repository.
+The source is public at [Thrivanesh/ParkNear](https://github.com/Thrivanesh/ParkNear). See [the Git instructions](START_HERE.md#3-github-updates) for reviewing and publishing updates.
 
 ## Deployment
 
-**On hold pending confirmation of the GitHub repository, paid service and persistent disk.** The [deployment checklist](START_HERE.md#4-deployment-checklist-for-the-existing-paid-service) covers an existing Node service, Vite build, CORS, HTTPS, the SQLite and uploads mount, and post-deployment verification. The [Render example](docs/render.yaml.example) is an inactive reference. Do not use it to provision resources.
+**On hold pending confirmation of the existing paid service and persistent disk.** The [deployment checklist](START_HERE.md#4-deployment-checklist-for-the-existing-paid-service) covers an existing Node service, Vite build, CORS, HTTPS, the SQLite and uploads mount, and post-deployment verification. The [Render example](docs/render.yaml.example) is an inactive reference. Do not use it to provision resources.
 
 The hosting design uses one Node process and a single public HTTPS origin. Only files on the persistent disk survive replacement of an ephemeral application filesystem. See [Render storage](https://render.com/docs/disks) and [default environment variables](https://render.com/docs/environment-variables). Use `node scripts/check-site.mjs` to check the local demo. With an approved deployed target the script can accept its HTTPS origin. Verify browser interactions and storage across a hosting restart separately.
 

@@ -68,7 +68,7 @@ export function updateAvailability(req, res) {
   }).immediate()
   res.sendStatus(204)
 }
-const plate = str(20)
+export const plate = str(20)
   .transform((s) => s.toUpperCase().replace(/[ -]/g, ''))
   .pipe(
     z
@@ -86,27 +86,31 @@ export function vehicleEntry(req, res) {
   const data = db
     .transaction(() => {
       const p = location(parkingId, req.user)
-      if (!p.vehicle_type.includes(vehicleType === 'Two Wheeler' ? 'Bike' : 'Car'))
-        fail(400, 'Vehicle type not supported here')
-      if (!p.available_slots) fail(409, 'No parking spaces available')
-      if (
-        one(
-          "SELECT id FROM parking_sessions WHERE upper(replace(replace(vehicle_number,' ',''),'-',''))=? AND status='active'",
-          vehicleNumber,
-        )
-      )
-        fail(409, 'Vehicle already has an active session')
-      const result = run(
-        'INSERT INTO parking_sessions(parking_id,vehicle_number,vehicle_type,check_in) VALUES(?,?,?,CURRENT_TIMESTAMP)',
-        parkingId,
-        vehicleNumber,
-        vehicleType,
-      )
-      logChange(p, p.available_slots - 1, req.user, 'Vehicle entry')
-      return one('SELECT * FROM parking_sessions WHERE id=?', result.lastInsertRowid)
+      return enter(p, req.user, vehicleNumber, vehicleType)
     })
     .immediate()
   res.status(201).json({ data })
+}
+// Both callers check authorization and lock the database before reading the site.
+export function enter(p, user, vehicleNumber, vehicleType) {
+  if (!p.vehicle_type.includes(vehicleType === 'Two Wheeler' ? 'Bike' : 'Car'))
+    fail(400, 'Vehicle type not supported here')
+  if (!p.available_slots) fail(409, 'No parking spaces available')
+  if (
+    one(
+      "SELECT id FROM parking_sessions WHERE upper(replace(replace(vehicle_number,' ',''),'-',''))=? AND status='active'",
+      vehicleNumber,
+    )
+  )
+    fail(409, 'Vehicle already has an active session')
+  const result = run(
+    'INSERT INTO parking_sessions(parking_id,vehicle_number,vehicle_type,check_in) VALUES(?,?,?,CURRENT_TIMESTAMP)',
+    p.id,
+    vehicleNumber,
+    vehicleType,
+  )
+  logChange(p, p.available_slots - 1, user, user.role === 'driver' ? 'QR entry' : 'Vehicle entry')
+  return one('SELECT * FROM parking_sessions WHERE id=?', result.lastInsertRowid)
 }
 export function vehicleExit(req, res) {
   const data = db
@@ -117,17 +121,20 @@ export function vehicleExit(req, res) {
         req.user.id,
       )
       if (!session) fail(404, 'Session unavailable')
-      if (session.status !== 'active') fail(409, 'Vehicle already exited')
       const p = location(session.parking_id, req.user)
-      run(
-        "UPDATE parking_sessions SET status='completed', check_out=CURRENT_TIMESTAMP WHERE id=?",
-        session.id,
-      )
-      logChange(p, p.available_slots + 1, req.user, 'Vehicle exit')
-      return one('SELECT * FROM parking_sessions WHERE id=?', session.id)
+      return leave(p, req.user, session)
     })
     .immediate()
   res.json({ data })
+}
+export function leave(p, user, session) {
+  if (session.status !== 'active' || session.parking_id !== p.id) fail(409, 'Vehicle already exited')
+  run(
+    "UPDATE parking_sessions SET status='completed', check_out=CURRENT_TIMESTAMP WHERE id=?",
+    session.id,
+  )
+  logChange(p, p.available_slots + 1, user, user.role === 'driver' ? 'QR exit' : 'Vehicle exit')
+  return one('SELECT * FROM parking_sessions WHERE id=?', session.id)
 }
 function sessions(req, res, active) {
   const { status, search } = z

@@ -1,6 +1,6 @@
 import { useState, createContext, useContext } from 'react'
 import { Link, NavLink } from 'react-router-dom'
-import { ArrowRight, CarFront, MapPin, RefreshCw, ShieldCheck, Clock3 } from 'lucide-react'
+import { ArrowRight, CarFront, MapPin, RefreshCw, ShieldCheck, Clock3, QrCode } from 'lucide-react'
 import { message } from './services/api'
 export const Session = createContext()
 export const useSession = () => useContext(Session)
@@ -87,6 +87,7 @@ export function Stats({ rows }) {
   )
 }
 export function Workspace({ links, title, query, children }) {
+  const { demo, user } = useSession()
   return (
     <main className="wrap workspace">
       <aside>
@@ -103,9 +104,16 @@ export function Workspace({ links, title, query, children }) {
           tag={title}
           title={links.find(([href]) => location.pathname.startsWith(href))?.[1] || title}
         >
-          <button className="btn small" onClick={query.reload}>
-            <RefreshCw size={15} /> Refresh
-          </button>
+          <div className="between">
+            {demo && (
+              <Link className="btn green small" to={'/' + user.role + '/gates'}>
+                <QrCode size={16} /> Gate QR
+              </Link>
+            )}
+            <button className="btn small" onClick={query.reload}>
+              <RefreshCw size={15} /> Refresh
+            </button>
+          </div>
         </Heading>
         <Loading query={query} />
         {query.data && children}

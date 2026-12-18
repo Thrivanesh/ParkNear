@@ -61,5 +61,6 @@ if (version === 0) {
 } else if (version !== 1 || one('SELECT mode FROM settings').mode !== mode)
   throw Error('Database version or mode mismatch. Use a separate database.')
 db.pragma('foreign_keys=ON')
+if (demo) db.exec(fs.readFileSync(path.join(import.meta.dirname, 'gates.sql'), 'utf8'))
 db.pragma('journal_mode=WAL')
 export default db

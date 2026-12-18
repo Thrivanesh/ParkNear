@@ -6,7 +6,7 @@ In Nagpur’s busy commercial neighbourhoods, drivers may park on main roads whi
 
 ## 2. GitHub repository URL
 
-[Add the published repository URL]
+https://github.com/Thrivanesh/ParkNear
 
 ## 3. Demo video URL
 
@@ -22,8 +22,10 @@ ParkNear lets drivers search by area, vehicle type and price, compare side lanes
 
 An administrator records site authorization evidence, assigns staff and reviews photographs. A separate demonstration database lets judges try the process with six sample locations around Sitabuldi, Dharampeth and Sadar. The same workflow in real mode restricts public listings and vehicle entry to active, approved sites.
 
-The optional search timer measures the interval from starting a search to a self-reported arrival. Staff can record before-and-after field observations and export aggregated operational data for evaluation.
+In demo mode, staff can display a single-use QR for entry or exit. A signed-in driver scans and confirms it to open a virtual barrier, update the available count and view an estimated parking charge. Hardware and payments are outside this simulation.
+
+The optional search timer runs until a self-reported arrival or a simulated QR entry. Staff can record before-and-after field observations and export aggregated operational data for evaluation.
 
 ## 6. Additional notes
 
-The sample locations and availability are simulated. Every sample image is representative. No municipal approval, guaranteed space, reservation or measured congestion reduction is claimed. A real pilot requires authorized locations, validated photographs and field measurements. The project runs locally with one Node service. Judges can follow [the local setup guide](START_HERE.md) and review [the test report](FINAL_TEST_REPORT.md). The GitHub, video and live links are pending publication.
+The sample locations and availability are simulated. Every sample image is representative. No municipal approval, guaranteed space, reservation or measured congestion reduction is claimed. A real pilot requires authorized locations, validated photographs and field measurements. The project runs locally with one Node service. Judges can follow [the local setup guide](START_HERE.md) and review [the test report](FINAL_TEST_REPORT.md). The video and live links are pending publication.

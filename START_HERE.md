@@ -41,27 +41,35 @@ Use the [shared login](http://127.0.0.1:5050/login) in three different browser p
 
 If the count ages past 30 minutes the label turns grey. A staff update refreshes the relevant site. An explicitly simulated recount runs on the next demo launch. The login file is for this local launcher only. The README's `seed` command is for the regular backend environment.
 
-## 3. Prepare GitHub after repository confirmation
+### Try the virtual gate
 
-**Publication is on hold.** No repository, hosted service or disk path is confirmed. Keep the commands below for the approved GitHub target. Confirm that the target is empty before the initial push. If it already has history, integrate that history first and avoid force pushes.
+1. In a regular window, sign in as attendant. Choose [Gate QR](http://127.0.0.1:5050/attendant/gates) and select Sitabuldi Market Lane. An admin can also use [Gate QR](http://127.0.0.1:5050/admin/gates) for any eligible demo site.
+2. In an Incognito window, sign in as driver. Choose [Scan gate QR](http://127.0.0.1:5050/scan) from Home or My parking.
+3. On the staff screen, choose **Entry QR**, then **Save PNG**. On the driver screen, choose the saved QR image. You can also copy and paste the code or use the camera with a second display.
+4. Confirm the location, enter a fictional plate such as `MH 31 QR 1234`, choose the vehicle type and press **Enter and open gate**. The barrier animates after the server records the visit. Leave a driver map open in another tab to see the count change within about 12 seconds. Skip the separate manual entry and arrival actions for this vehicle.
+5. Choose **Exit QR** for the same site. Scan the new code as the same driver and press **Exit and open gate**. Check **My parking** for the elapsed time and estimate. The demo uses the rate at entry for each started hour, minimum one hour. No payment or physical gate is connected.
+
+Each QR works once and expires after two minutes. Generate another if needed. Keep images private and discard them after use. A phone cannot reach this PC through its own loopback address. A phone camera demo needs an accessible secure origin. The local PNG method works on one laptop.
+
+## 3. GitHub updates
+
+The public repository is [Thrivanesh/ParkNear](https://github.com/Thrivanesh/ParkNear). The original workspace tracks `origin/main`. Review these changes in the project root before publishing the QR demo.
 
 ```powershell
-if (-not (Test-Path .git)) { git init -b main }
-if (-not (git config user.name)) { git config --local user.name (Read-Host "Git author name") }
-if (-not (git config user.email)) { git config --local user.email (Read-Host "Git author email or GitHub no-reply address") }
-git add .gitignore README.md START_HERE.md FINAL_TEST_REPORT.md TASKS.md TESTING.md SUBMISSION.md DEMO_SCRIPT.md backend frontend docs scripts
+git status
+git remote -v
+git add README.md START_HERE.md FINAL_TEST_REPORT.md SUBMISSION.md DEMO_SCRIPT.md scripts/check-site.mjs
+git add backend/controllers/attendantController.js backend/controllers/parkingController.js backend/database/db.js backend/database/gates.sql backend/routes/gates.js backend/server.js backend/test/gates.test.js
+git add frontend/package.json frontend/package-lock.json frontend/src/App.jsx frontend/src/Driver.jsx frontend/src/ui.jsx frontend/src/Gates.jsx frontend/src/ScanInput.jsx frontend/src/gates.css frontend/test/browser.mjs
 git diff --cached --name-only
 git diff --cached --check
 ```
 
-Review the list. Exclude private data, databases, local login files, archives and secrets. Only example environment files should be present. Once authorized, use the following commands for the first upload from this repository, which currently has no remote.
+Review the staged files. Keep private data, databases, local logins, archives and secrets out of Git. Once ready, publish the changes.
 
 ```powershell
-git commit -m "Prepare ParkNear challenge release"
-git branch -M main
-git remote add origin (Read-Host "Confirmed GitHub repository HTTPS URL")
-git remote -v
-git push -u origin main
+git commit -m "Add single-use QR parking simulation and tested driver entry and exit"
+git push origin main
 ```
 
 ## 4. Deployment checklist for the existing paid service

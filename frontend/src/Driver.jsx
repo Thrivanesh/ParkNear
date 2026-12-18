@@ -18,6 +18,7 @@ import {
   SlidersHorizontal,
 } from 'lucide-react'
 import ParkingMap from './ParkingMap'
+import { ScanLink, GateHistory } from './Gates'
 import {
   Badge,
   Trust,
@@ -99,7 +100,7 @@ export function Home() {
     areas = useData('/areas')
   const [term, set] = useState('')
   const navigate = useNavigate(),
-    { demo, setPosition } = useSession()
+    { demo, setPosition, user } = useSession()
   const geo = useLocate((position) => {
     setPosition(position)
     navigate('/search')
@@ -143,6 +144,7 @@ export function Home() {
                 <LocateFixed size={16} />
                 {geo.busy ? 'Locating…' : 'Use current location'}
               </button>
+              {demo && user?.role === 'driver' && <ScanLink compact />}
               {areas.data?.slice(0, 3).map((a) => (
                 <Link key={a} to={'/search?area=' + encodeURIComponent(a)}>
                   {a}
@@ -526,6 +528,7 @@ export function Details() {
             </a>
             {user?.role === 'driver' ? (
               <>
+                {p.demo && <ScanLink />}
                 <button
                   className="btn navy"
                   disabled={busy || arrived}
@@ -577,6 +580,7 @@ export function Details() {
   )
 }
 export function History() {
+  const { demo } = useSession()
   const query = useData('/driver/history'),
     data = query.data
   return (
@@ -586,6 +590,7 @@ export function History() {
           Find parking
         </Link>
       </Heading>
+      {demo && <GateHistory />}
       <Loading query={query} />
       <section className="panel stack">
         <h2>Arrival history</h2>
@@ -631,9 +636,11 @@ export function About() {
         <h2>Privacy</h2>
         <p>
           ParkNear stores account details, voluntary search times, arrivals and reports. Staff record
-          vehicle numbers for entry and exit. Your position is used on request to calculate distance and
-          is not saved in the parking database. Map tiles and directions use OpenStreetMap. Contact the
-          operator for access or deletion requests. Use fictional details in demo mode.
+          vehicle numbers for entry and exit. A demo QR visit links your account to the fictional plate,
+          parking times and rate. QR images are decoded on your device. Your position is used on request
+          to calculate distance and is not saved in the parking database. Map tiles and directions use
+          OpenStreetMap. Contact the operator for access or deletion requests. Use fictional details in
+          demo mode.
         </p>
         <small>
           Hero photo by <a href="https://unsplash.com/photos/WPVtT0MEM00">Ivana Cajina</a> · Sign-in

@@ -1,0 +1,110 @@
+.gate {
+  max-width: 560px;
+  margin: auto;
+}
+.gate summary {
+  cursor: pointer;
+  font-weight: 600;
+  font-size: 14px;
+  color: var(--ink);
+}
+.gate-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+.gate-actions button {
+  padding-inline: 6px;
+}
+.gate-code {
+  width: min(290px, 100%);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+}
+.gate-video {
+  width: 100%;
+  background: var(--navy);
+  border-radius: 16px;
+  max-height: 50vh;
+  min-height: 150px;
+}
+.gate-visit {
+  display: grid;
+  gap: 6px;
+  padding: 16px;
+  background: #f5f8fb;
+  border-radius: 12px;
+}
+.gate-visit strong {
+  color: var(--ink);
+}
+.gate-scene {
+  position: relative;
+  height: 266px;
+  overflow: hidden;
+  border-radius: 16px;
+  background: linear-gradient(#142640, #244568);
+}
+.gate-road {
+  position: absolute;
+  bottom: 0;
+  left: 10%;
+  width: 80%;
+  height: 68%;
+  background: #ffffff16;
+  clip-path: polygon(32% 0, 68% 0, 100% 100%, 0 100%);
+}
+.gate-post,
+.gate-arm {
+  position: absolute;
+  bottom: 72px;
+  left: max(22%, calc(50% - 92px));
+  border-radius: 4px;
+}
+.gate-post {
+  width: 21px;
+  height: 54px;
+  bottom: 28px;
+  background: linear-gradient(#64efb9 20%, white 20%);
+}
+.gate-arm {
+  height: 10px;
+  width: min(56%, 185px);
+  transform-origin: 5px center;
+  background: repeating-linear-gradient(105deg, #fff 0px 20px, #ee635d 20px 40px);
+  animation: barrier 4s ease-in-out;
+}
+.gate-car {
+  position: absolute;
+  bottom: 10px;
+  left: calc(50% - 31px);
+  color: #64efb9;
+  animation: pass 4s ease-in-out;
+}
+@keyframes barrier {
+  0%,
+  10%,
+  100% {
+    transform: rotate(0);
+  }
+  32%,
+  76% {
+    transform: rotate(-80deg);
+  }
+}
+@keyframes pass {
+  0%,
+  32% {
+    transform: translateY(-92px) scale(0.48);
+  }
+  77%,
+  100% {
+    transform: translateY(0) scale(1);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .gate-arm,
+  .gate-car {
+    animation: none;
+  }
+}

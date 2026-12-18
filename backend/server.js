@@ -4,7 +4,8 @@ import helmet from 'helmet'
 import multer from 'multer'
 import path from 'node:path'
 import { ZodError } from 'zod'
-import { production, one, uploads } from './database/db.js'
+import { production, one, uploads, demo } from './database/db.js'
+import gates from './routes/gates.js'
 import { auth, role } from './middleware/auth.js'
 import parkingRoutes from './routes/parkingRoutes.js'
 import { driver, getStats, listAreas } from './controllers/parkingController.js'
@@ -73,6 +74,7 @@ app.get('/api/stats', getStats)
 app.use('/api/parking', parkingRoutes)
 app.use('/api/admin', admin)
 app.use('/api/attendant', attendantRoutes)
+if (demo) app.use('/api/gates', gates)
 const drivers = Router()
 driver(drivers)
 app.use('/api/driver', role('driver'), drivers)
