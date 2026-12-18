@@ -2,7 +2,7 @@
 
 **Nagpur, Maharashtra** · [Start here](START_HERE.md) · [Submission](SUBMISSION.md) · [Video script](DEMO_SCRIPT.md) · [Test report](FINAL_TEST_REPORT.md) · [Development checklist](TASKS.md)
 
-Live demo URL — [Add after deployment and verification]
+[Open the live ParkNear demo](https://parknear-demo.onrender.com) · Temporary data resets on sleep or restart.
 
 Demo video URL — [Add after recording and publishing]
 
@@ -74,7 +74,7 @@ Open [the built app](http://127.0.0.1:5000). The production bundle is served by 
 
 ## Features and architecture
 
-Browser → React Router + Axios → Express → better-sqlite3 on persistent storage. Vite proxies `/api` in development. Express serves the build, SPA fallback, API and validated photos from one origin in production. Leaflet fetches visible tiles from OpenStreetMap. Directions open externally. Inter is self-hosted. Styling uses Tailwind CSS, custom responsive styles and Lucide React.
+Browser → React Router + Axios → Express → better-sqlite3. The hosted Free demo uses temporary storage. Vite proxies `/api` in development. Express serves the build, SPA fallback, API and validated photos from one origin in production. Leaflet fetches visible tiles from OpenStreetMap. Directions open externally. Inter is self-hosted. Styling uses Tailwind CSS, custom responsive styles and Lucide React.
 
 | Area | Features |
 | --- | --- |
@@ -183,4 +183,4 @@ The hosting design uses one Node process and a single public HTTPS origin. Only 
 
 ## Limitations and next steps
 
-Counts depend on staff input. The demo coordinates can disagree with street names. Time-based analytics describe recorded activity, and peak hours measure entries. The staff history page shows the latest 200 matching sessions. Vehicle validation covers common Indian state and BH formats. This MVP has no mail recovery, payments or reservations. No live publication or field trial is included. Future work includes a verified pilot, document-backed permit renewal workflows, retention controls and managed PostgreSQL plus object storage if multiple server instances become necessary.
+Counts depend on staff input. The demo coordinates can disagree with street names. Time-based analytics describe recorded activity, and peak hours measure entries. The staff history page shows the latest 200 matching sessions. Vehicle validation covers common Indian state and BH formats. This MVP has no mail recovery, payments or reservations. No field trial has been conducted. Future work includes a verified pilot, document-backed permit renewal workflows, retention controls and managed PostgreSQL plus object storage if multiple server instances become necessary.

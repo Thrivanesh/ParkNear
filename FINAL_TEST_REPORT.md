@@ -2,7 +2,13 @@
 
 **18 December 2026 · Windows · Node.js 22.21.0 · Vite 6.4.6 · Chrome**
 
-The local challenge build with QR gates and temporary startup passed automated checks. The [public repository](https://github.com/Thrivanesh/ParkNear) includes the QR workflow. The temporary hosting checks ran locally. Public HTTPS and provider behavior still require verification.
+The [live demo](https://parknear-demo.onrender.com) passed public HTTPS and Chrome checks on the Render deployment of [commit 7199f80](https://github.com/Thrivanesh/ParkNear/commit/7199f80d0a685f279455d80ed3a4a9bdcb4e5a38). The detailed workflow and data mutation tests below used isolated local fixtures.
+
+## Hosted checks
+
+- Verified the public API health, demo flag, signed-out access denial on five protected endpoints, frontend bundle, seven deep links and six distinct representative photos.
+- In three separate Chrome contexts, all three demo accounts signed in, reached their intended pages, received secure HttpOnly session cookies and logged out. No browser errors were captured.
+- The driver map showed six markers and loaded map tiles and a popup photograph. The QR scanner opened in a secure browser context. The attendant could select one assigned site and the admin could select all six sites. No vehicle records were changed during the hosted checks.
 
 ## Results
 
@@ -54,4 +60,4 @@ node scripts/check-site.mjs
 
 ## Outstanding checks
 
-Hosted HTTPS, a provider restart, persistent disk recovery and public judge access remain untested. Physical iOS and Android devices, live GPS trips, Safari, Firefox, sustained load, independent security review, municipal authorization and field impact measurement are outside these local test results. No traffic-reduction or real-world utilization improvement is claimed.
+The hosted service uses temporary storage. Provider sleep and restart behavior, physical iOS and Android devices, live GPS trips, Safari, Firefox, sustained load, independent security review, municipal authorization and field impact measurement remain untested. No traffic-reduction or real-world utilization improvement is claimed.

@@ -14,7 +14,7 @@ https://github.com/Thrivanesh/ParkNear
 
 ## 4. Live demo URL
 
-[Add the tested HTTPS deployment URL]
+https://parknear-demo.onrender.com
 
 ## 5. Project explanation
 
@@ -28,4 +28,4 @@ The optional search timer runs until a self-reported arrival or a simulated QR e
 
 ## 6. Additional notes
 
-The sample locations and availability are simulated. Every sample image is representative. No municipal approval, guaranteed space, reservation or measured congestion reduction is claimed. A real pilot requires authorized locations, validated photographs and field measurements. The project runs locally with one Node service. Judges can follow [the local setup guide](START_HERE.md) and review [the test report](FINAL_TEST_REPORT.md). The video and live links are pending publication.
+The sample locations and availability are simulated. Every sample image is representative. No municipal approval, guaranteed space, reservation or measured congestion reduction is claimed. A real pilot requires authorized locations, validated photographs and field measurements. The hosted demo may take time to wake up. It restores the original six sample sites at startup. New accounts, parking visits and uploaded photos reset after sleep or restart. Use fictional details only. Judges can also follow [the local setup guide](START_HERE.md) and review [the test report](FINAL_TEST_REPORT.md). The video link is pending publication.

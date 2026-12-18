@@ -74,6 +74,8 @@ git push origin main
 
 ## Temporary Render demo
 
+The [ParkNear demo](https://parknear-demo.onrender.com) is already deployed. Open that link to use it. The setup steps below describe initial provisioning only. To retest the existing service, run `node scripts/check-site.mjs https://parknear-demo.onrender.com`.
+
 1. Open [the ParkNear deployment review](https://render.com/deploy?repo=https://github.com/Thrivanesh/ParkNear) in the intended Render workspace. Use the root `render.yaml`. Check for **one Free web service** named `parknear-demo` in Singapore. Leave existing services alone. Stop if the preview includes a charge, extra services or a disk. Check [shared usage limits](https://render.com/docs/free) because a workspace with billing enabled can incur overage fees.
 2. Set `DEMO_DRIVER_PASSWORD`, `DEMO_ATTENDANT_PASSWORD` and `DEMO_ADMIN_PASSWORD` to three distinct, randomly generated values of 16–72 ASCII characters. In the challenge workspace these are in the ignored file `backend/private/render-free.env`. Copy only the value after each equals sign into its matching field. Other users should generate their own. Keep passwords out of Git, chat, screenshots and logs. Render generates a separate session secret.
 3. Approve the reviewed deployment once. Render builds both packages and starts `node backend/free-demo.js`. Leave `DATABASE_PATH` unset. No shell or manual seed is needed. Auto-deploys are disabled.
