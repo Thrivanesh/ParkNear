@@ -1,9 +1,9 @@
-import { useState, useEffect } from 'react'
-import { Link } from 'react-router-dom'
+import { useState, useEffect, useRef } from 'react'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { QrCode, ScanLine, Download, Copy, CarFront, CircleCheck } from 'lucide-react'
 import { useSession, Heading, Loading, Notice, time, asObject } from './ui'
 import api, { useData, message } from './services/api'
-import ScanInput from './ScanInput'
+import ScanInput, { gateCode } from './ScanInput'
 import './gates.css'
 
 export function ScanLink({ compact = false }) {
@@ -140,6 +140,9 @@ export function GateDisplay() {
         <Link to={'/' + user.role + '/dashboard'}>Back to dashboard</Link>
       </Heading>
       <section className="panel stack gate">
+        <Link className="btn navy" to={'/' + user.role + '/gates/board'}>
+          <QrCode size={18} /> QR dashboard · All gate screens
+        </Link>
         <Loading query={sites} />
         {sites.data?.length === 0 ? (
           <p>No eligible parking locations available.</p>
@@ -284,10 +287,25 @@ function GateResult({ result }) {
 }
 
 export function GateScanner() {
+  const location = useLocation()
+  const navigate = useNavigate()
+  const handled = useRef(null)
   const [preview, setPreview] = useState(null)
   const [result, setResult] = useState(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
+  useEffect(() => {
+    const raw = location.hash.slice(1) || location.state?.gate
+    if (!raw || handled.current === location.key) return
+    handled.current = location.key
+    setResult(null)
+    setPreview(null)
+    navigate('/scan', { replace: true, state: null })
+    if (raw === 'scanner') return
+    const code = gateCode(raw)
+    if (code) submit('preview', { code })
+    else setError('Invalid link. Scan the QR on the gate screen again.')
+  }, [location.key])
   async function submit(path, values) {
     setBusy(true)
     setError('')

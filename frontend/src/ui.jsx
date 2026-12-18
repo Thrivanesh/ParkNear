@@ -106,6 +106,11 @@ export function Workspace({ links, title, query, children }) {
         >
           <div className="between">
             {demo && (
+              <Link className="btn navy small" to={'/' + user.role + '/gates/board'}>
+                <QrCode size={16} /> QR dashboard
+              </Link>
+            )}
+            {demo && (
               <Link className="btn green small" to={'/' + user.role + '/gates'}>
                 <QrCode size={16} /> Gate QR
               </Link>

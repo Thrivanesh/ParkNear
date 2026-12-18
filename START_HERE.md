@@ -41,7 +41,16 @@ Use the [shared login](http://127.0.0.1:5050/login) in three different browser p
 
 If the count ages past 30 minutes the label turns grey. A staff update refreshes the relevant site. An explicitly simulated recount runs on the next demo launch. The login file is for this local launcher only. The README's `seed` command is for the regular backend environment.
 
-### Try the virtual gate
+### Set up the QR dashboard
+
+1. Sign in as admin and select **QR dashboard** (`/admin/gates/board`). It has entry and exit codes for six locations across Sitabuldi, Dharampeth and Sadar. Select an area to see its two locations. An attendant's dashboard (`/attendant/gates/board`) shows only assigned locations. Active eligible sites added later also appear.
+2. At each site, choose **Open screen** for Entry, then separately for Exit. For a dedicated display, use **Copy screen link** and open that private link in a separate browser profile on the display. The display needs network access to the same ParkNear service. A localhost link works on the host computer only. Do not sign in as staff on a public screen.
+3. Check the site name and direction on each display, then use the full-screen icon. Keep the staff session active. Signing out, session expiry or restarting the server disables the links. Reopen the dashboard and copy new links when necessary. Close unused pages to stop polling.
+4. Drivers can scan the QR with a phone camera on the hosted HTTPS version, or choose **Scan gate QR** in ParkNear. Sign in as a driver when prompted and confirm the displayed location. Enter a fictional plate for entry. Use the same account and the matching exit screen when leaving. No hardware or payment is connected.
+
+The code on each screen changes after use or two minutes. The screen link stays the same during that staff session. A full location still allows exits. Manual code generation replaces only the selected location and direction. Never share a staff display link as a driver QR.
+
+### Try a manual gate code
 
 1. In a regular window, sign in as attendant. Choose [Gate QR](http://127.0.0.1:5050/attendant/gates) and select Sitabuldi Market Lane. An admin can also use [Gate QR](http://127.0.0.1:5050/admin/gates) for any eligible demo site.
 2. In an Incognito window, sign in as driver. Choose [Scan gate QR](http://127.0.0.1:5050/scan) from Home or My parking.

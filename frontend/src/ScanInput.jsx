@@ -2,6 +2,15 @@ import { useEffect, useRef, useState } from 'react'
 import { Camera, ImageUp } from 'lucide-react'
 import { Notice } from './ui'
 
+// A phone camera opens the same-site link. The in-app scanner also accepts raw staff codes.
+export function gateCode(raw) {
+  if (!raw) return null
+  const value = raw.trim().replace(/[\s\u200B-\u200D\uFEFF]/g, '')
+  const prefix = window.location.origin + '/scan#'
+  const code = value.startsWith(prefix) ? value.slice(prefix.length) : value
+  return /^parknear:v1:[a-zA-Z0-9_-]{32}$/.test(code) ? code : null
+}
+
 // Decode locally. Only the token string goes to the server.
 async function readFrame(source) {
   const { default: jsQR } = await import('jsqr')
@@ -81,9 +90,12 @@ export default function ScanInput({ onCode, busy }) {
   }
   function found(value) {
     stop('')
-    if (!/^parknear:v1:[a-zA-Z0-9_-]{32}$/.test(value?.trim()))
-      return setError('No valid ParkNear gate QR found. Try a fresh code from staff.')
-    onCode(value.trim())
+    const code = gateCode(value)
+    if (!code)
+      return setError(
+        'Scan the entry or exit QR, or paste the complete gate code. Enter your vehicle number on the next screen.',
+      )
+    onCode(code)
   }
   async function pick(e) {
     const file = e.target.files[0]
@@ -146,11 +158,15 @@ export default function ScanInput({ onCode, busy }) {
             >
               <input
                 name="code"
+                autoCapitalize="none"
+                autoCorrect="off"
+                spellCheck={false}
+                onChange={() => setError('')}
                 aria-label="Gate code"
                 placeholder="parknear:v1:…"
                 autoComplete="off"
                 required
-                maxLength={100}
+                maxLength={512}
               />
               <button className="btn navy" disabled={busy || reading}>
                 Check code

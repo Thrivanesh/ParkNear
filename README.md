@@ -80,7 +80,7 @@ Browser → React Router + Axios → Express → better-sqlite3. The hosted Free
 | --- | --- |
 | Drivers | `/`, `/search`, `/map`, `/parking/:id`, `/history`, `/profile`, `/about`, `/login`, `/register`. Filter by area, keyword, vehicle, price range, free spaces and verified status. Sort by price, recorded free spaces or straight-line distance. |
 | Attendants | `/attendant/dashboard`, `/attendant/vehicles`, `/attendant/history`. Assigned locations, entries and exits, active registrations, recent searchable history and reasoned count corrections. |
-| Virtual gate | In demo mode, use `/attendant/gates` or `/admin/gates` to display a QR. Drivers open `/scan` and confirm the entry or exit. [Try it locally](START_HERE.md#try-the-virtual-gate). |
+| Virtual gate | [Set up the QR dashboard](START_HERE.md#set-up-the-qr-dashboard) at `/admin/gates/board` or `/attendant/gates/board`. Each location has individual entry and exit screens. Manual codes remain available at `/attendant/gates` and `/admin/gates`. Drivers use `/scan` or a phone camera on HTTPS. |
 | Administrators | `/admin/dashboard`, `/admin/parking`, `/admin/parking/new`, `/admin/parking/edit/:id`, `/admin/attendants`, `/admin/users`, `/admin/reports` and `/admin/analytics`. Manage location identity, pin, hours, pricing, vehicles, photo metadata, activity, assignment and evidence. |
 | Trust | Cards and details display the count, source, age and approval status. Data refreshes about every 12 seconds. Grey means stale, red full, orange at most 25% free and green above 25%. Staff review driver reports without automatic count changes. |
 | Evaluation | Area occupancy and side-lane utilization use capacity-weighted current counts. Staff sessions show daily entries and busiest entry hours in IST. Update frequency comes from count logs. Successful arrivals are driver declarations. Average search seconds use completed timed arrivals only. CSV includes aggregates and mode. Field observations support separate before and after measurements with method notes. |
@@ -145,6 +145,8 @@ All paths below are relative to `/api`. Use JSON for writes except photo uploads
 | Account | GET `/auth/me`, POST `/auth/register`, `/auth/login`, `/auth/logout` | Register with name, email, password, optional mobile and terms=true. Login uses email and password. Legacy `/attendant/login` also returns a bearer token. |
 | Driver | GET `/driver/history`, POST `/driver/timer`, `/driver/:id/arrival`, `/driver/:id/report` | Timer action start or cancel. Report reason options come from `/auth/me`. |
 | Demo staff | GET `/gates/sites`, POST `/gates/issue` | Send parkingId and direction (entry or exit). Attendants can issue codes only for eligible assigned sites. |
+| Demo staff | POST `/gates/board` | Returns assigned sites with synchronized single-use codes and private, session-bound links for each display. |
+| Demo display | POST `/gates/screen` | Requires a signed key scoped to one parkingId and direction. Links expire at staff logout, session expiry or server restart. |
 | Demo driver | GET `/gates/visits`, POST `/gates/preview`, `/gates/confirm` | Preview a code. Confirm with the code and either vehicleNumber, vehicleType and rate for entry, or sessionId for exit. |
 | Attendant | GET `/attendant/dashboard`, `/attendant/availability`, `/attendant/active-vehicles`, `/attendant/history` | Assignments, counts, sessions and history filtered by search and status |
 | Attendant | POST `/attendant/vehicle-entry`, `/attendant/vehicle-exit/:sessionId`, PUT `/attendant/availability/:parkingId` | Entry takes parkingId, vehicleNumber, vehicleType. Correction takes availableSlots, reason and optional revision. |
@@ -167,7 +169,7 @@ npm.cmd test --prefix backend
 npm.cmd test --prefix frontend
 ```
 
-The browser suite requires installed Chrome or `CHROME_CHANNEL=msedge` and a fresh production build. Tests use disposable databases and ports 5191–5197. See [test evidence and limits](FINAL_TEST_REPORT.md).
+The browser suite requires installed Chrome or `CHROME_CHANNEL=msedge` and a fresh production build. Tests use disposable databases and ports 5191–5199. See [test evidence and limits](FINAL_TEST_REPORT.md).
 
 ## GitHub upload
 

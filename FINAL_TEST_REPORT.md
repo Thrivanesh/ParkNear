@@ -15,14 +15,17 @@ The [live demo](https://parknear-demo.onrender.com) passed public HTTPS and Chro
 | Check | Result | Evidence |
 | --- | --- | --- |
 | Installation | Passed | The earlier clean install loaded SQLite 3.49.2 and Sharp 0.35.6. The QR update installed qrcode and jsqr in the frontend and updated its lockfile. |
-| Production build | Passed | 1,755 modules transformed. Main JavaScript 476.93 kB, 151.19 kB gzip. CSS 38.92 kB, 13.04 kB gzip. QR libraries load separately. |
-| Node integration suite | **20 passed, 0 failed, 0 skipped** | Node counts parent tests as well as subtests. Each environment used an isolated database. |
+| Production build | Passed | 1,757 modules transformed. Main JavaScript 486.89 kB, 154.36 kB gzip. CSS 43.36 kB, 14.11 kB gzip. QR libraries load separately. |
+| Node integration suite | **21 passed, 0 failed, 0 skipped** | Node counts parent tests as well as subtests. Each environment used an isolated database. |
+| Gate display access | Passed locally | The admin saw twelve independent codes. One assigned attendant saw two. Modified display links failed for other directions and locations. Removing an assignment or ending the staff session disabled the display link. |
 | Temporary launcher | Passed locally | Two independent starts with test secrets restored all three logins, six sites and initial counts. A QR visit and login session from the first run did not survive. The launcher rejected real mode, configured database paths, missing passwords and duplicate passwords. |
 | Chrome end-to-end workflow | Passed | All final assertions passed. No uncaught page exceptions or browser console errors were captured. |
 | Local release smoke check | Passed | HTTP 5050 health, public demo flag, denial of protected routes without a session, production bundle, deep-link fallback and six images. |
 | Actual local demo logins | Passed | All three generated local credentials authenticated. Each accessed its protected API and logged out. No passwords were included in the report. |
 
 ## Workflow verified
+
+**Location displays.** Chrome decoded all 12 dashboard images and filtered all three areas. Entry and exit screens were opened in separate browser contexts with no staff login. The displays fit 240 × 320, 320 × 480, 480 × 320 and 800 × 480 CSS pixels. A driver followed a simulated scan link through login, confirmed entry, used the matching exit link and restored capacity. The test checked replacement after use, forced expiry and logout. Physical camera and display hardware still need on-site testing.
 
 **Authentication.** Created a new driver, signed out, signed back in and exercised expiration on an idle Profile page using a shortened test session. Checked password mismatch, short and whitespace-only values, 72-byte limits, consent, role injection rejection, wrong passwords, rate limiting and session replay after logout. Verified dashboard redirects and staff API permissions. Tested the production configuration locally with a synthetic Render URL, origin rejection, secure cookie flags and session persistence across a server restart.
 
@@ -49,7 +52,7 @@ API checks covered replacement, expiry, replay, a revoked assignment, driver iso
 
 ## Reproduce locally
 
-From the project root, install dependencies as described in [START_HERE.md](START_HERE.md). Use ports 5191–5197 for automated tests. The last check requires the local launcher on 5050.
+From the project root, install dependencies as described in [START_HERE.md](START_HERE.md). Use ports 5191–5199 for automated tests. The last check requires the local launcher on 5050.
 
 ```powershell
 npm.cmd run build --prefix frontend

@@ -8,9 +8,67 @@ test('Gate routes are absent on real installations', async (t) => {
   t.after(stop)
   await login('admin')
   await call('/gates/issue', 'POST', { parkingId: 1, direction: 'entry' }, 'admin', 404)
+  await call('/gates/board', 'POST', {}, 'admin', 404)
+  await call('/gates/screen', 'POST', {}, null, 404)
   const db = inspectDatabase()
   assert.equal(db.prepare("SELECT count(*) n FROM sqlite_master WHERE name LIKE 'gate_%'").get().n, 0)
   db.close()
+})
+test('Gate dashboard and individual screens share current codes with scoped display access', async (t) => {
+  const { call, login, stop, inspectDatabase } = await fixture('demo', 5198)
+  t.after(stop)
+  const db = inspectDatabase()
+  t.after(() => db.close())
+  for (const role of ['driver', 'attendant', 'admin']) await login(role)
+  const board = async (role) => (await call('/gates/board', 'POST', {}, role)).data
+  await call('/gates/board', 'POST', {}, null, 401)
+  await call('/gates/board', 'POST', {}, 'driver', 403)
+  const all = await board('admin')
+  assert.equal(all.length, 6)
+  const codes = all.flatMap((p) => Object.values(p.codes).map((v) => v.code))
+  assert.equal(new Set(codes).size, 12)
+  const sites = await board('attendant')
+  assert.deepEqual(
+    sites.map((p) => p.id),
+    [1],
+  )
+  const { entry, exit } = sites[0].codes
+  assert.equal(entry.code, all.find((p) => p.id === 1).codes.entry.code)
+  const body = { parkingId: 1, direction: 'entry', key: entry.displayKey }
+  const display = async (overrides = {}, status = 200) =>
+    (await call('/gates/screen', 'POST', { ...body, ...overrides }, null, status)).data
+  await display({ parkingId: 2 }, 403)
+  await display({ direction: 'exit' }, 403)
+  await display({ key: 'invalid' }, 400)
+  const row = await display()
+  assert.equal(row.codes.entry.code, entry.code)
+  assert.ok(!row.codes.exit && !row.codes.entry.displayKey)
+  const session = (
+    await call(
+      '/gates/confirm',
+      'POST',
+      { code: entry.code, rate: 30, vehicleNumber: 'MH31QR0001', vehicleType: 'Four Wheeler' },
+      'driver',
+    )
+  ).data.visit
+  const next = await display()
+  assert.notEqual(next.codes.entry.code, entry.code)
+  assert.equal(next.available_slots, 17)
+  const later = await board('admin')
+  assert.deepEqual(
+    later.flatMap((p) => Object.values(p.codes).map((v) => v.code)).filter((c) => codes.includes(c))
+      .length,
+    11,
+  )
+  await call('/gates/confirm', 'POST', { code: exit.code, sessionId: session.id }, 'driver')
+  assert.equal((await display()).available_slots, 18)
+  db.prepare('UPDATE gate_codes SET expires=0 WHERE id=?').run(next.codes.entry.id)
+  assert.notEqual((await display()).codes.entry.code, next.codes.entry.code)
+  db.exec('DELETE FROM attendant_assignments')
+  await display({}, 403)
+  db.exec('INSERT INTO attendant_assignments VALUES(1,1)')
+  await call('/auth/logout', 'POST', null, 'attendant', 204)
+  await display({}, 403)
 })
 test('QR parking', async (t) => {
   const { call, login, stop, inspectDatabase } = await fixture('demo', 5196)

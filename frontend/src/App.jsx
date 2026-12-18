@@ -7,6 +7,7 @@ import { Home, SearchPage, Details, History, About } from './Driver'
 import Admin from './Admin'
 import AttendantApp from './AttendantApp'
 import { GateDisplay, GateScanner } from './Gates'
+import { GateBoard, GateScreen } from './GateBoard'
 const landing = (user) => (user.role === 'driver' ? '/' : '/' + user.role + '/dashboard')
 function Header() {
   const { user, demo, logout } = useSession()
@@ -60,12 +61,18 @@ function Header() {
   )
 }
 function Auth({ register = false }) {
-  const { user, setUser, demo } = useSession(),
-    navigate = useNavigate()
+  const { state } = useLocation()
+  const { user, setUser, demo } = useSession()
   const [show, setShow] = useState(false),
     [error, setError] = useState(''),
     [busy, setBusy] = useState(false)
-  if (user) return <Navigate to={landing(user)} replace />
+  if (user) {
+    if (demo && user.role === 'driver' && state?.gate)
+      return <Navigate to="/scan" replace state={{ gate: state.gate }} />
+    if (demo && user.role !== 'driver' && state?.board === user.role)
+      return <Navigate to={'/' + user.role + '/gates/board'} replace />
+    return <Navigate to={landing(user)} replace />
+  }
   async function submit(e) {
     e.preventDefault()
     const { confirm, terms, ...values } = asObject(e)
@@ -78,7 +85,6 @@ function Auth({ register = false }) {
         register ? { ...values, terms: !!terms } : values,
       )
       setUser(data.user, data.expiresInMs)
-      navigate(landing(data.user), { replace: true })
     } catch (err) {
       setError(message(err))
     } finally {
@@ -163,7 +169,9 @@ function Auth({ register = false }) {
           </button>
           <p>
             {register ? 'Already registered?' : 'New here?'}{' '}
-            <Link to={register ? '/login' : '/register'}>{register ? 'Log in' : 'Create account'}</Link>
+            <Link state={state} to={register ? '/login' : '/register'}>
+              {register ? 'Log in' : 'Create account'}
+            </Link>
           </p>
           {!register && (
             <small>Email password reset is unavailable. Contact the operator for help.</small>
@@ -175,7 +183,21 @@ function Auth({ register = false }) {
 }
 function Protected({ role, children }) {
   const { user } = useSession()
-  if (!user) return <Navigate to="/login" replace />
+  const { pathname, hash } = useLocation()
+  if (!user)
+    return (
+      <Navigate
+        to="/login"
+        replace
+        state={
+          pathname === '/scan'
+            ? { gate: hash.slice(1) || 'scanner' }
+            : pathname.endsWith('/gates/board')
+              ? { board: role }
+              : null
+        }
+      />
+    )
   return role && user.role !== role ? <Navigate to={landing(user)} replace /> : children
 }
 function Profile() {
@@ -276,6 +298,13 @@ export default function App() {
         )}
       </main>
     )
+  if (session.demo && path.startsWith('/gate-screen/'))
+    return (
+      <Routes>
+        <Route path="/gate-screen/:parkingId/:direction" element={<GateScreen key={path} />} />
+        <Route path="*" element={<main>Invalid display link.</main>} />
+      </Routes>
+    )
   return (
     <Session.Provider value={{ ...session, setUser, logout, position, setPosition }}>
       <Header />
@@ -304,6 +333,17 @@ export default function App() {
                 </Protected>
               }
             />
+            {['admin', 'attendant'].map((role) => (
+              <Route
+                key={role + '-board'}
+                path={'/' + role + '/gates/board'}
+                element={
+                  <Protected role={role}>
+                    <GateBoard />
+                  </Protected>
+                }
+              />
+            ))}
             {['admin', 'attendant'].map((role) => (
               <Route
                 key={role}

@@ -20,6 +20,9 @@ services:
         value: "1"
       - key: VITE_API_URL
         value: /api
+      # Bound background traffic when all twelve displays are in use.
+      - key: VITE_GATE_POLL_SECONDS
+        value: "6"
       - key: SESSION_SECRET
         generateValue: true
       - key: DEMO_DRIVER_PASSWORD

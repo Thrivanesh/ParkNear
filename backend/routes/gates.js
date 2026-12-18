@@ -1,5 +1,5 @@
 import { Router } from 'express'
-import { randomBytes, createHash } from 'node:crypto'
+import { randomBytes, createHash, createHmac, timingSafeEqual } from 'node:crypto'
 import { rateLimit } from 'express-rate-limit'
 import { z } from 'zod'
 import db, { all, one, run } from '../database/db.js'
@@ -10,6 +10,11 @@ import { recordArrival } from '../controllers/parkingController.js'
 
 const gates = Router()
 const hash = (code) => createHash('sha256').update(code).digest('hex')
+const signingKey = randomBytes(32)
+const sign = (...parts) =>
+  createHmac('sha256', signingKey).update(JSON.stringify(parts)).digest('base64url')
+const directions = ['entry', 'exit']
+const gateSpec = z.object({ parkingId: id, direction: z.enum(directions) }).strict()
 const staff = (req, res, next) =>
   req.user?.role === 'admin' ? next() : role('attendant')(req, res, next)
 const driver = role('driver')
@@ -41,35 +46,116 @@ gates.get('/sites', staff, (req, res) => {
   )
   res.json({ data: sites })
 })
+// Derive the same current QR on all displays without storing the clear token in SQLite.
+function ticket(user, parkingId, direction, replace = false) {
+  const token = (row) =>
+    'parknear:v1:' + sign('scan', parkingId, direction, row.id, row.expires).slice(0, 32)
+  if (!replace) {
+    const row = one(
+      `SELECT g.id,g.digest,g.expires FROM gate_codes g JOIN users u ON u.id=g.issuer
+     WHERE parking_id=? AND direction=? AND expires>? AND u.enabled=1 AND
+     (u.role='admin' OR (u.role='attendant' AND EXISTS
+       (SELECT 1 FROM attendant_assignments a WHERE a.parking_id=g.parking_id AND a.attendant_id=u.id)))`,
+      parkingId,
+      direction,
+      Date.now(),
+    )
+    if (row && hash(token(row)) === row.digest)
+      return { id: row.id, expires: row.expires, code: token(row) }
+  }
+  const expires = Date.now() + 120000
+  // The provisional digest never leaves this immediate transaction.
+  const result = run(
+    'INSERT OR REPLACE INTO gate_codes(digest,parking_id,direction,issuer,expires) VALUES(?,?,?,?,?)',
+    randomBytes(32).toString('hex'),
+    parkingId,
+    direction,
+    user.id,
+    expires,
+  )
+  const row = { id: result.lastInsertRowid, expires }
+  const code = token(row)
+  run('UPDATE gate_codes SET digest=? WHERE id=?', hash(code), row.id)
+  return { ...row, code }
+}
 gates.post('/issue', staff, limit, (req, res) => {
-  const { parkingId, direction } = z
-    .object({ parkingId: id, direction: z.enum(['entry', 'exit']) })
-    .strict()
-    .parse(req.body)
+  const { parkingId, direction } = gateSpec.parse(req.body)
   const data = db
     .transaction(() => {
       site(req.user, parkingId)
-      const code = 'parknear:v1:' + randomBytes(24).toString('base64url')
-      const expires = Date.now() + 120000
-      // Replacement invalidates every previous copy for this gate and direction.
-      run(
-        'DELETE FROM gate_codes WHERE expires<=? OR (parking_id=? AND direction=?)',
-        Date.now(),
-        parkingId,
-        direction,
-      )
-      const result = run(
-        'INSERT INTO gate_codes(digest,parking_id,direction,issuer,expires) VALUES(?,?,?,?,?)',
-        hash(code),
-        parkingId,
-        direction,
-        req.user.id,
-        expires,
-      )
-      return { code, expires, id: result.lastInsertRowid }
+      return ticket(req.user, parkingId, direction, true)
     })
     .immediate()
   res.status(201).json({ data })
+})
+
+// A display link references a staff session but never includes its cookie or digest.
+// The signature authorizes one location and direction until logout, expiry or restart.
+const screenSignature = (digest, parkingId, direction) => sign('display', digest, parkingId, direction)
+gates.post('/board', staff, limit, (req, res) => {
+  const data = db
+    .transaction(() => {
+      const session = one('SELECT rowid AS ref FROM auth_sessions WHERE digest=?', req.digest)
+      if (!session) fail(401, 'Sign in again.')
+      const rows = all(
+        'SELECT p.id,p.name,p.area,p.available_slots,p.total_slots' +
+          eligible +
+          ' ORDER BY p.area,p.name',
+        req.user.role,
+        req.user.id,
+      )
+      return rows.map((p) => {
+        const codes = {}
+        for (const direction of directions) {
+          codes[direction] = {
+            ...ticket(req.user, p.id, direction),
+            displayKey: session.ref + '.' + screenSignature(req.digest, p.id, direction),
+          }
+        }
+        return { ...p, codes }
+      })
+    })
+    .immediate()
+  res.json({ data, now: Date.now() })
+})
+
+const displaySpec = gateSpec.extend({ key: z.string().regex(/^[1-9]\d{0,15}\.[\w-]{43}$/) })
+const screenLimit = rateLimit({
+  windowMs: 60000,
+  limit: 480,
+  message: { error: 'Too many display requests. Please wait.' },
+})
+gates.post('/screen', screenLimit, (req, res) => {
+  const { parkingId, direction, key } = displaySpec.parse(req.body)
+  const [ref, signature] = key.split('.')
+  const data = db
+    .transaction(() => {
+      const owner = one(
+        `SELECT u.id,u.role,s.digest FROM auth_sessions s JOIN users u ON u.id=s.user_id
+     WHERE s.rowid=? AND s.expires>? AND u.enabled=1 AND u.role IN ('admin','attendant')`,
+        id.parse(ref),
+        Date.now(),
+      )
+      if (
+        !owner ||
+        !timingSafeEqual(
+          Buffer.from(signature),
+          Buffer.from(screenSignature(owner.digest, parkingId, direction)),
+        )
+      )
+        fail(403, 'Display link expired. Open a new link from the QR dashboard.')
+      const p = site(owner, parkingId)
+      return {
+        id: p.id,
+        name: p.name,
+        area: p.area,
+        available_slots: p.available_slots,
+        total_slots: p.total_slots,
+        codes: { [direction]: ticket(owner, p.id, direction) },
+      }
+    })
+    .immediate()
+  res.json({ data, now: Date.now() })
 })
 
 const visits = `SELECT s.id,s.parking_id,p.name,s.vehicle_number,s.vehicle_type,s.status,s.check_in,s.check_out,v.hourly_rate,
