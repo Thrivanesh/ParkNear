@@ -279,6 +279,12 @@ export default function App() {
   return (
     <Session.Provider value={{ ...session, setUser, logout, position, setPosition }}>
       <Header />
+      {session.temporary && (
+        <div className="wrap warning text-center">
+          Temporary demo · Use fictional details. New accounts, visits and photos reset after sleep or
+          restart.
+        </div>
+      )}
       <Notice error={error} />
       <Routes key={session.user?.id || 'guest'}>
         <Route path="/" element={<Home />} />

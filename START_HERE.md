@@ -72,6 +72,20 @@ git commit -m "Add single-use QR parking simulation and tested driver entry and 
 git push origin main
 ```
 
+## Temporary Render demo
+
+1. Open [the ParkNear deployment review](https://render.com/deploy?repo=https://github.com/Thrivanesh/ParkNear) in the intended Render workspace. Use the root `render.yaml`. Check for **one Free web service** named `parknear-demo` in Singapore. Leave existing services alone. Stop if the preview includes a charge, extra services or a disk. Check [shared usage limits](https://render.com/docs/free) because a workspace with billing enabled can incur overage fees.
+2. Set `DEMO_DRIVER_PASSWORD`, `DEMO_ATTENDANT_PASSWORD` and `DEMO_ADMIN_PASSWORD` to three distinct, randomly generated values of 16–72 ASCII characters. In the challenge workspace these are in the ignored file `backend/private/render-free.env`. Copy only the value after each equals sign into its matching field. Other users should generate their own. Keep passwords out of Git, chat, screenshots and logs. Render generates a separate session secret.
+3. Approve the reviewed deployment once. Render builds both packages and starts `node backend/free-demo.js`. Leave `DATABASE_PATH` unset. No shell or manual seed is needed. Auto-deploys are disabled.
+4. When Render reports the service is live, run the check below with the public HTTPS address. Sign in using the emails in section 2 and the hosted passwords. Check the QR, photo, map and role flows before adding the public URL to the submission.
+
+```powershell
+$site = Read-Host "Public ParkNear HTTPS origin"
+node scripts/check-site.mjs $site
+```
+
+The [Free service](https://render.com/docs/free) sleeps after 15 minutes without incoming traffic. Open the site before presenting and allow time for startup. Every restart restores the sample data and the three configured accounts. Other accounts, visits, photos and edits are temporary. Keep the local launcher available as a backup.
+
 ## 4. Deployment checklist for the existing paid service
 
 These are deferred instructions. Confirm the repository, service name, service owner, disk mount path and backup first. **Do not import a new Blueprint, change the plan, add storage or overwrite an unrelated service.** The [configuration example](docs/render.yaml.example) is reference material only.

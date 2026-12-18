@@ -175,7 +175,9 @@ The source is public at [Thrivanesh/ParkNear](https://github.com/Thrivanesh/Park
 
 ## Deployment
 
-**On hold pending confirmation of the existing paid service and persistent disk.** The [deployment checklist](START_HERE.md#4-deployment-checklist-for-the-existing-paid-service) covers an existing Node service, Vite build, CORS, HTTPS, the SQLite and uploads mount, and post-deployment verification. The [Render example](docs/render.yaml.example) is an inactive reference. Do not use it to provision resources.
+**Temporary demo** · [Review the Free deployment on Render](https://render.com/deploy?repo=https://github.com/Thrivanesh/ParkNear). The root [render.yaml](render.yaml) requests one Free web service. Follow the [temporary demo instructions](START_HERE.md#temporary-render-demo) to configure three private passwords. Each startup restores six sample locations and three demo users. New accounts, visits, reports and uploads disappear when the service sleeps or restarts.
+
+**Persistent installation** · The [separate checklist](START_HERE.md#4-deployment-checklist-for-the-existing-paid-service) covers an existing paid service with persistent storage. The [paid example](docs/render.yaml.example) is inactive. Do not use it for the Free demo.
 
 The hosting design uses one Node process and a single public HTTPS origin. Only files on the persistent disk survive replacement of an ephemeral application filesystem. See [Render storage](https://render.com/docs/disks) and [default environment variables](https://render.com/docs/environment-variables). Use `node scripts/check-site.mjs` to check the local demo. With an approved deployed target the script can accept its HTTPS origin. Verify browser interactions and storage across a hosting restart separately.
 

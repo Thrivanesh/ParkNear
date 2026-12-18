@@ -81,7 +81,13 @@ export function auth(app) {
     message: { error: 'Too many attempts. Try again in 15 minutes.' },
   })
   app.get('/api/auth/me', (req, res) =>
-    res.json({ user: req.user || null, expiresInMs: req.expiresInMs, demo, reportReasons }),
+    res.json({
+      user: req.user || null,
+      expiresInMs: req.expiresInMs,
+      demo,
+      temporary: demo && process.env.PARKNEAR_TEMPORARY === '1',
+      reportReasons,
+    }),
   )
   app.post(
     '/api/auth/register',

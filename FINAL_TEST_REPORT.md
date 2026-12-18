@@ -2,15 +2,16 @@
 
 **18 December 2026 · Windows · Node.js 22.21.0 · Vite 6.4.6 · Chrome**
 
-The local challenge build with QR gates passed the automated runs. The [public GitHub repository](https://github.com/Thrivanesh/ParkNear) was verified at commit `25b6754` before the QR changes. This report covers the updated local source. **Live deployment remains on hold** pending confirmation of the existing paid service and persistent disk.
+The local challenge build with QR gates and temporary startup passed automated checks. The [public repository](https://github.com/Thrivanesh/ParkNear) includes the QR workflow. The temporary hosting checks ran locally. Public HTTPS and provider behavior still require verification.
 
 ## Results
 
 | Check | Result | Evidence |
 | --- | --- | --- |
 | Installation | Passed | The earlier clean install loaded SQLite 3.49.2 and Sharp 0.35.6. The QR update installed qrcode and jsqr in the frontend and updated its lockfile. |
-| Production build | Passed | 1,755 modules transformed. Main JavaScript 476.75 kB, 151.12 kB gzip. CSS 38.89 kB, 13.04 kB gzip. QR libraries load separately. |
-| Node integration suite | **18 passed, 0 failed, 0 skipped** | Node counts parent tests as well as subtests. Each environment used an isolated database. |
+| Production build | Passed | 1,755 modules transformed. Main JavaScript 476.93 kB, 151.19 kB gzip. CSS 38.92 kB, 13.04 kB gzip. QR libraries load separately. |
+| Node integration suite | **20 passed, 0 failed, 0 skipped** | Node counts parent tests as well as subtests. Each environment used an isolated database. |
+| Temporary launcher | Passed locally | Two independent starts with test secrets restored all three logins, six sites and initial counts. A QR visit and login session from the first run did not survive. The launcher rejected real mode, configured database paths, missing passwords and duplicate passwords. |
 | Chrome end-to-end workflow | Passed | All final assertions passed. No uncaught page exceptions or browser console errors were captured. |
 | Local release smoke check | Passed | HTTP 5050 health, public demo flag, denial of protected routes without a session, production bundle, deep-link fallback and six images. |
 | Actual local demo logins | Passed | All three generated local credentials authenticated. Each accessed its protected API and logged out. No passwords were included in the report. |

@@ -1,9 +1,9 @@
 import db, { demo, file, one, run } from './db.js'
 import { randomBytes } from 'node:crypto'
 import { renameSync } from 'node:fs'
-import bcrypt from 'bcryptjs'
 import { z } from 'zod'
-import { samples, setPhoto } from './samples.js'
+import { samples } from './samples.js'
+import { setup, populateDemo } from './fixtures.js'
 
 const [command, email, name] = process.argv.slice(2)
 if (command === 'simulate') {
@@ -46,32 +46,15 @@ if (command === 'reset-demo') {
   process.exit()
 }
 const credentials = []
-function setup(role, email, name, fixture) {
+function createUser(role, email, name, fixture) {
   const password = randomBytes(18).toString('base64url')
-  const hash = bcrypt.hashSync(password, 12)
-  let user = one('SELECT id,role,fixture FROM users WHERE email=? COLLATE NOCASE', email)
-  if (user) {
-    if (!fixture || !user.fixture || role !== user.role) throw Error('Email already in use')
-    run('UPDATE users SET password_hash=?,enabled=1 WHERE id=?', hash, user.id)
-    run('DELETE FROM auth_sessions WHERE user_id=?', user.id)
-  } else {
-    user = {
-      id: run(
-        'INSERT INTO users(name,email,password_hash,role,fixture) VALUES (?,?,?,?,?)',
-        name,
-        email,
-        hash,
-        role,
-        fixture,
-      ).lastInsertRowid,
-    }
-  }
+  const userId = setup(role, email, name, fixture, password)
   credentials.push({ role, email, password })
-  return user.id
+  return userId
 }
 db.transaction(() => {
   if (command) {
-    setup(
+    createUser(
       z.enum(['admin', 'attendant']).parse(command),
       z.string().email().max(254).parse(email).toLowerCase(),
       z.string().trim().min(2).max(80).parse(name),
@@ -79,21 +62,7 @@ db.transaction(() => {
     )
     return
   }
-  if (!demo) throw Error('Sample data disabled in real mode')
-  const fresh = !one('SELECT id FROM parking_locations')
-  const attendant = setup('attendant', 'attendant@parknear.in', 'Nagpur Parking Attendant', 1)
-  setup('driver', 'driver@parknear.test', 'Demo Driver', 1)
-  setup('admin', 'admin@parknear.test', 'Demo Admin', 1)
-  if (fresh) {
-    samples.forEach((row, i) => {
-      run(
-        'INSERT INTO parking_locations(name,area,address,latitude,longitude,total_slots,available_slots,price_per_hour,vehicle_type) VALUES(?,?,?,?,?,?,?,?,?)',
-        ...row.slice(0, 9),
-      )
-      setPhoto(db, i)
-    })
-    run('INSERT INTO attendant_assignments VALUES(1,?)', attendant)
-  }
+  populateDemo(createUser)
 }).immediate()
 for (const user of credentials) console.log(user.role, user.email, user.password)
 db.close()

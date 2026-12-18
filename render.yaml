@@ -1,0 +1,30 @@
+# Temporary challenge demo. One Free web service with no disk or database service.
+services:
+  - type: web
+    name: parknear-demo
+    runtime: node
+    plan: free
+    region: singapore
+    autoDeployTrigger: "off"
+    buildCommand: npm ci --prefix backend --omit=dev && npm ci --prefix frontend --include=dev && npm run build --prefix frontend
+    startCommand: node backend/free-demo.js
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_VERSION
+        value: "22.21.0"
+      - key: NODE_ENV
+        value: production
+      - key: PARKNEAR_MODE
+        value: demo
+      - key: TRUST_PROXY
+        value: "1"
+      - key: VITE_API_URL
+        value: /api
+      - key: SESSION_SECRET
+        generateValue: true
+      - key: DEMO_DRIVER_PASSWORD
+        sync: false
+      - key: DEMO_ATTENDANT_PASSWORD
+        sync: false
+      - key: DEMO_ADMIN_PASSWORD
+        sync: false
