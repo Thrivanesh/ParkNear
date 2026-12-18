@@ -1,0 +1,32 @@
+# Reference ONLY. Importing this as a new Blueprint could create paid resources.
+# Use START_HERE.md to configure the designated existing service and its current disk.
+services:
+  - type: web
+    name: parknear
+    runtime: node
+    plan: starter
+    numInstances: 1
+    buildCommand: npm ci --prefix backend --omit=dev && npm ci --prefix frontend --include=dev && npm run build --prefix frontend
+    startCommand: npm start --prefix backend
+    healthCheckPath: /api/health
+    disk:
+      name: parknear-data
+      mountPath: /var/data
+      sizeGB: 1
+    envVars:
+      - key: NODE_VERSION
+        value: "22.x"
+      - key: NODE_ENV
+        value: production
+      - key: SESSION_SECRET
+        generateValue: true
+      - key: DATABASE_PATH
+        value: /var/data/parknear-demo.db
+      - key: PARKNEAR_MODE
+        value: demo
+      - key: TRUST_PROXY
+        value: "1"
+      - key: STALE_MINUTES
+        value: "30"
+      - key: VITE_API_URL
+        value: /api
